@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>腸活診断</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #f4fff8;
+  text-align: center;
+  padding: 20px;
+}
+
+.box {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  max-width: 400px;
+  margin: auto;
+  box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+}
+
+button {
+  margin: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #2c9c74;
+  color: white;
+  font-size: 16px;
+}
+
+textarea {
+  width: 90%;
+  height: 80px;
+  margin-top: 15px;
+  border-radius: 10px;
+  padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2 id="question">腸活に興味ある？</h2>
+
+  <div id="buttons">
+    <button id="btn1" onclick="next('ある')">ある</button>
+    <button id="btn2" onclick="next('ない')">ない</button>
+  </div>
+
+  <div id="inputArea" style="display:none;">
+    <textarea id="userInput" placeholder="ここに自由に書いてください"></textarea><br>
+    <button onclick="saveAndNext()">次へ</button>
+  </div>
+
+</div>
+
+<script>
+let step = 0;
+let answers = [];
+
+function showInput() {
+  document.getElementById("buttons").style.display = "none";
+  document.getElementById("inputArea").style.display = "block";
+}
+
+function showButtons(label1, val1, label2, val2) {
+  const btn1 = document.getElementById("btn1");
+  const btn2 = document.getElementById("btn2");
+  btn1.textContent = label1;
+  btn1.onclick = () => next(val1);
+  btn2.textContent = label2;
+  btn2.onclick = () => next(val2);
+  document.getElementById("buttons").style.display = "block";
+  document.getElementById("inputArea").style.display = "none";
+}
+
+function saveAndNext() {
+  let text = document.getElementById("userInput").value;
+  answers.push(text);
+  document.getElementById("userInput").value = "";
+  next("text");
+}
+
+function sendLine(resultText) {
+  let message = "【腸活診断結果】\n\n" +
+                answers.join("\n") +
+                "\n\n診断結果：" + resultText;
+  let url = "https://line.me/R/msg/text/?" + encodeURIComponent(message);
+  window.location.href = url;
+}
+
+function next(answer) {
+
+  // ① 興味ある／ない
+  if (step === 0) {
+    answers.push("興味：" + answer);
+    if (answer === "ある") {
+      document.getElementById("question").innerHTML = "なぜ腸活に興味がある？";
+      showInput();
+      step = 1;
+    } else {
+      document.getElementById("question").innerHTML = "なぜ腸活してないの？";
+      showInput();
+      step = 1.5;
+    }
+    return;
+  }
+
+  // ② なぜ興味がある？ → どんな腸活してる？
+  if (step === 1) {
+    document.getElementById("question").innerHTML = "どんな腸活してる？";
+    showInput();
+    step = 2;
+    return;
+  }
+
+  // ②b 興味ない → プチ不調はある？
+  if (step === 1.5) {
+    document.getElementById("question").innerHTML = "プチ不調はある？";
+    showButtons("はい", "プチ不調あり", "いいえ", "プチ不調なし");
+    step = 1.6;
+    return;
+  }
+
+  // ②c プチ不調（興味なしルート）
+  if (step === 1.6) {
+    answers.push("プチ不調：" + answer);
+    if (answer === "プチ不調あり") {
+      document.getElementById("question").innerHTML = "どのようなプチ不調がある？";
+      showInput();
+      step = 1.7;
+    } else {
+      sendLine("今は元気でも、腸は毎日あなたを支えている。未来の自分のために腸を知っておこう！");
+    }
+    return;
+  }
+
+  // ②d どのようなプチ不調？ → 腸活と関係しているなら知りたい？
+  if (step === 1.7) {
+    document.getElementById("question").innerHTML = "プチ不調と腸活が関係しているなら知りたい？";
+    showButtons("はい", "したい", "いいえ", "しなくていい");
+    step = 1.8;
+    return;
+  }
+
+  // ②e 腸との関係知りたい？ → 結果へ
+  if (step === 1.8) {
+    answers.push("腸との関係を知りたい：" + answer);
+    if (answer === "したい") {
+      sendLine("そのプチ不調、腸からのサインかも。腸を知ることで毎日が変わる！");
+    } else {
+      sendLine("腸を知ることは自分を知ること。気づいたときが始めどき🌿");
+    }
+    return;
+  }
+
+  // ③ どんな腸活してる？ → それはどんな理由で腸活しているの？
+  if (step === 2) {
+    document.getElementById("question").innerHTML = "それはどんな理由で腸活しているの？";
+    showInput();
+    step = 3;
+    return;
+  }
+
+  // ④ 理由 → 自分に合っていて満足している？
+  if (step === 3) {
+    document.getElementById("question").innerHTML = "その腸活は自分に合っていて満足している？";
+    showButtons("はい", "満足", "いいえ", "不満足");
+    step = 3.2;
+    return;
+  }
+
+  // ④b 満足／不満足
+  if (step === 3.2) {
+    answers.push("満足度：" + answer);
+    if (answer === "不満足") {
+      sendLine("腸活をしているのに結果が出ないのは、腸のサインかも。自分の腸をもっと知ってみよう！");
+    } else {
+      document.getElementById("question").innerHTML = "どのような変化に満足している？";
+      showInput();
+      step = 3.4;
+    }
+    return;
+  }
+
+  // ④c 変化の内容 → 科学的にぴったりか知りたい？
+  if (step === 3.4) {
+    document.getElementById("question").innerHTML = "科学的にあなたの腸活にぴったりなのか知りたい？";
+    showButtons("はい", "知りたい", "いいえ", "知りたくない");
+    step = 3.6;
+    return;
+  }
+
+  // ④d 科学的に知りたい？ → 結果へ
+  if (step === 3.6) {
+    answers.push("科学的に知りたい：" + answer);
+    if (answer === "知りたい") {
+      sendLine("あなたの腸にはもっとポテンシャルがある！科学的に自分の腸を知ることで効果が変わる✨");
+    } else {
+      sendLine("今の腸活に満足していても、腸を知るともっと変われる可能性あり🌱");
+    }
+    return;
+  }
+}
+</script>
+
+</body>
+</html>
